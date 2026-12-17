@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GajiRahasia — Confidential Payroll on BNB Chain</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#0b0e14;color:#e6e6e6}
+  main{max-width:760px;margin:0 auto;padding:32px 20px}
+  h1{font-size:2rem;margin-bottom:4px}.tag{color:#f0b90b;font-weight:600}
+  .card{background:#141a26;border:1px solid #26304a;border-radius:12px;padding:20px;margin:16px 0}
+  code{background:#0b0e14;padding:2px 6px;border-radius:6px;word-break:break-all}
+  button{background:#f0b90b;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+  input{padding:10px;border-radius:8px;border:1px solid #26304a;background:#0b0e14;color:#e6e6e6;width:160px}
+  input.wide{width:min(100%,420px);box-sizing:border-box;margin:4px 0 10px}
+  label{display:block;margin-top:8px}
+  .muted{color:#9aa7bd;font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+  <p class="tag">Zama Developer Program Season 6 · BNB Privacy Hackathon</p>
+  <h1>GajiRahasia</h1>
+  <p>Payroll rahasia di BNB Smart Chain: nominal gaji tiap karyawan tersimpan
+     sebagai nilai terenkripsi <code>euint64</code> (Zama FHE). Publik hanya
+     melihat handle ciphertext — hanya perusahaan dan karyawan penerima yang
+     punya akses ACL untuk mendekripsi nominalnya.</p>
+
+  <div class="card">
+    <h2>Cara kerja</h2>
+    <ol>
+      <li>Employer memanggil <code>paySalary(employee, encryptedAmount, proof)</code>.</li>
+      <li>Kontrak menjumlahkan saldo terenkripsi karyawan dengan <code>FHE.add</code>.</li>
+      <li>ACL diberikan hanya ke employer + karyawan penerima (<code>FHE.allow</code>).</li>
+      <li>Karyawan mendekripsi saldonya sendiri; pihak luar ditolak (terverifikasi di tes lokal).</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Simulasi tampilan publik vs karyawan</h2>
+    <p class="muted">Simulasi UI lokal — bukan transaksi onchain. Kontrak aslinya sudah ter-deploy di BSC Testnet: <code>0x4a4812b65f950ef7e427db00fe64497047dd6c25</code> (panel read-only di bawah membaca kontrak itu langsung).</p>
+    <label>Nominal gaji (mock): <input id="amt" type="number" value="5000"></label>
+    <button id="pay">Bayar (simulasi)</button>
+    <p>Yang dilihat publik: <code id="pub">—</code></p>
+    <p>Yang dilihat karyawan penerima: <code id="priv">—</code></p>
+    <p>Yang dilihat pihak luar: <code>akses dekripsi ditolak (ACL)</code></p>
+  </div>
+
+  <div class="card">
+    <h2>Baca kontrak BSC Testnet (read-only)</h2>
+    <p class="muted">Tanpa wallet dan tanpa tanda tangan: halaman ini hanya
+       memanggil <code>eth_call</code> ke RPC publik BSC Testnet (chainId 97).
+       Alamat kontrak ter-deploy sudah terisi; baca employer, jumlah
+       karyawan, status karyawan, dan handle ciphertext saldonya. Nominal
+       tetap tidak terbaca publik — dekripsi butuh ACL Zama.</p>
+    <label>Alamat kontrak GajiRahasia
+      <input id="contract" class="wide" value="0x4a4812b65f950ef7e427db00fe64497047dd6c25" spellcheck="false"></label>
+    <label>Alamat karyawan (opsional)
+      <input id="employee" class="wide" placeholder="0x…" spellcheck="false"></label>
+    <button id="read">Baca dari BSC Testnet</button>
+    <p id="onchain" class="muted">Kontrak ter-deploy 16 Des 2026, tx 0xeb7c5bb55285cccd… — klik Baca untuk verifikasi langsung dari chain.</p>
+  </div>
+
+  <div class="card">
+    <h2>Status</h2>
+    <ul>
+      <li>Kontrak + 13 tes lokal lulus (termasuk outsider &amp; rekan kerja ditolak dekripsi).</li>
+      <li>Sudah deploy BSC Testnet (chainId 97): <code>0x4a4812b65f950ef7e427db00fe64497047dd6c25</code>. Belum submit HackQuest, belum ada reward.</li>
+      <li>Tidak ada dana asli yang bergerak melalui kontrak ini.</li>
+    </ul>
+  </div>
+</main>
+<script>
+  let total = 0;
+  document.getElementById('pay').addEventListener('click', () => {
+    const v = Number(document.getElementById('amt').value || 0);
+    total += v;
+    const handle = '0x' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(b => b.toString(16).padStart(2,'0')).join('') + '… (ciphertext handle)';
+    document.getElementById('pub').textContent = handle;
+    document.getElementById('priv').textContent = total.toLocaleString('id-ID') + ' (terdekripsi oleh karyawan)';
+  });
+
+  // Read-only BSC Testnet panel: raw JSON-RPC eth_call, no wallet/signing.
+  const RPC = 'https://data-seed-prebsc-1-s1.bnbchain.org:8545';
+  const SEL = { employer: '0xae200e79', employeeCount: '0x9047bf58',
+                isEmployee: '0xea66543f', salaryBalanceOf: '0x0ecdf168',
+                auditorOf: '0x1c437942' };
+  const isAddr = a => /^0x[0-9a-fA-F]{40}$/.test(a.trim());
+  const padAddr = a => a.trim().slice(2).toLowerCase().padStart(64, '0');
+  async function ethCall(to, data) {
+    const r = await fetch(RPC, { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call',
+        params: [{ to, data }, 'latest'] }) });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message || 'eth_call gagal');
+    return j.result;
+  }
+  document.getElementById('read').addEventListener('click', async () => {
+    const out = document.getElementById('onchain');
+    const contract = document.getElementById('contract').value;
+    const employee = document.getElementById('employee').value;
+    if (!isAddr(contract)) { out.textContent = 'Alamat kontrak belum valid (0x + 40 hex).'; return; }
+    if (employee && !isAddr(employee)) { out.textContent = 'Alamat karyawan belum valid.'; return; }
+    out.textContent = 'Membaca BSC Testnet…';
+    try {
+      const employer = '0x' + (await ethCall(contract, SEL.employer)).slice(-40);
+      const count = BigInt(await ethCall(contract, SEL.employeeCount)).toString();
+      let extra = '';
+      if (employee) {
+        const reg = BigInt(await ethCall(contract, SEL.isEmployee + padAddr(employee))) !== 0n;
+        const handle = await ethCall(contract, SEL.salaryBalanceOf + padAddr(employee));
+        const auditor = '0x' + (await ethCall(contract, SEL.auditorOf + padAddr(employee))).slice(-40);
+        extra = ' · karyawan terdaftar: ' + (reg ? 'ya' : 'tidak') +
+                ' · handle saldo terenkripsi: ' + handle +
+                ' · auditor (selective disclosure): ' +
+                (/^0x0{40}$/.test(auditor) ? 'tidak ada' : auditor);
+      }
+      out.textContent = 'Employer: ' + employer + ' · jumlah karyawan: ' + count + extra;
+    } catch (e) {
+      out.textContent = 'Gagal membaca testnet: ' + e.message;
+    }
+  });
+</script>
+</body>
+</html>

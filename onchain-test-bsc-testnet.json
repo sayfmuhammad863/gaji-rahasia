@@ -1,0 +1,13 @@
+{
+  "contractAddress": "0x4a4812b65f950ef7e427db00fe64497047dd6c25",
+  "employee": "0x657052e7c5Db29483dc4F007f60b9069f17fCa47",
+  "chainId": 97,
+  "registerTx": "0x81223e0659a17be22c0c2f5e43c1c58219b62e51a1c9fe15b19886f4708e56eb",
+  "status": "success",
+  "blockNumber": "148749726",
+  "gasUsed": "90069",
+  "costTBNB": "0.0000090069",
+  "isEmployee": true,
+  "employeeCount": "1",
+  "verifiedAt": "2026-12-16T04:49:02.706Z"
+}

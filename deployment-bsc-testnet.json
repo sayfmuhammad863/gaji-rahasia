@@ -1,0 +1,14 @@
+{
+  "network": "BSC Testnet (Chapel)",
+  "chainId": 97,
+  "contract": "GajiRahasia",
+  "contractAddress": "0x4a4812b65f950ef7e427db00fe64497047dd6c25",
+  "deployTx": "0xeb7c5bb55285cccd55a0446b3f6473a80b096b8c9cb42503f984dbc2530bfa04",
+  "blockNumber": "148749205",
+  "deployer": "0x38c78871EF7f068AaCfc0b3C33124A1cc4e47C41",
+  "gasUsed": "1835802",
+  "costTBNB": "0.0001835802",
+  "rpcUsed": "https://bsc-testnet.drpc.org",
+  "deployedAt": "2026-12-16T04:45:08.027Z",
+  "explorer": "https://testnet.bscscan.com/address/0x4a4812b65f950ef7e427db00fe64497047dd6c25"
+}
